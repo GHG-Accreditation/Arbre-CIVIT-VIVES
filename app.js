@@ -363,8 +363,19 @@ function dateDayMonth(dateFull) {
   if (!dt) return null;
   return `${String(dt.d).padStart(2,"0")}/${String(dt.m).padStart(2,"0")}`;
 }
+/* Birth order: full date first, then year; people without a birth date go last. */
+function birthSortKey(p) {
+  const dt = parseDDMMYYYY(p.birthDateFull);
+  if (dt) return dt.y * 10000 + dt.m * 100 + dt.d;
+  if (p.birthYear) return p.birthYear * 10000;
+  return Infinity;
+}
+function byBirth(a, b) {
+  const ka = birthSortKey(a), kb = birthSortKey(b);
+  return ka === kb ? 0 : (ka < kb ? -1 : 1);
+}
 function childrenOf(id) {
-  return State.people.filter(p => Array.isArray(p.parentIds) && p.parentIds.includes(id));
+  return State.people.filter(p => Array.isArray(p.parentIds) && p.parentIds.includes(id)).sort(byBirth);
 }
 function placeKey(v) {
   if (!v) return null;
@@ -989,6 +1000,7 @@ function layoutTree(root, gensUp, gensDown) {
       }
     }
     if (!kids.length) return;
+    kids.sort(byBirth);
     const y = level * GEN_GAP;
 
     // Estimate widths
